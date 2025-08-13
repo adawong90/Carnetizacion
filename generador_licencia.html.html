@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Herramienta de Carnetización - Licencia de Panamá</title>
+    <!-- Flatpickr CSS for styled calendar -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <!-- Google Fonts: IBM Plex Mono & Mulish -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Mulish:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- Estilos Generales --- */
+        body {
+            font-family: 'Mulish', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            text-align: center;
+            background-color: #f0f2f5;
+            padding: 20px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+
+        /* --- Contenedor Principal --- */
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 25px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        h1, h2 { color: #1a202c; margin-bottom: 8px; }
+        p { color: #666; margin-top: 0; }
+        hr { border: none; border-top: 1px solid #e2e8f0; margin: 30px 0; }
+
+        /* --- Sección del Formulario --- */
+        .form-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+            margin-top: 25px;
+            text-align: left;
+        }
+
+        @media (min-width: 640px) {
+            .form-section {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .form-group { margin-bottom: 5px; }
+        .full-width { grid-column: 1 / -1; }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 700;
+            color: #555;
+        }
+
+        input[type="text"], input[type="date"], input[type="search"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+            background-color: white;
+            font-family: 'Mulish', sans-serif;
+        }
+        
+        input[type="text"] { text-transform: uppercase; }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        
+        /* --- Estilos para Checkboxes de Tipos --- */
+        .tipos-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        .tipo-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: opacity 0.3s;
+        }
+        
+        /* --- Botón para subir archivo --- */
+        input[type="file"] { display: none; }
+        .file-upload-label {
+            display: inline-block;
+            padding: 12px 20px;
+            background-color: #6c757d;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .file-upload-label:hover { background-color: #5a6268; }
+
+        /* --- Botones de Acción --- */
+        .actions {
+            margin-top: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .action-buttons-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            transition: background-color 0.2s, transform 0.1s;
+            width: auto;
+            font-family: 'Mulish', sans-serif;
+        }
+        
+        button:disabled {
+            background-color: #a0aec0;
+            cursor: not-allowed;
+        }
+        
+        button:active:not(:disabled) { transform: scale(0.98); }
+
+        #saveBtn { background-color: #007bff; }
+        #saveBtn:hover:not(:disabled) { background-color: #0056b3; }
+        
+        #clearFormBtn { background-color: #ffc107; }
+        #clearFormBtn:hover:not(:disabled) { background-color: #e0a800; }
+
+        #downloadBtn { background-color: #28a745; display: none; }
+        #downloadBtn:hover:not(:disabled) { background-color: #1e7e34; }
+        
+        /* --- Mensaje de Validación --- */
+        #validationMessage {
+            color: #e53e3e;
+            font-weight: bold;
+            margin-top: 15px;
+            min-height: 20px;
+        }
+
+        /* --- Canvas --- */
+        canvas {
+            margin-top: 25px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            max-width: 100%;
+            height: auto;
+            background-color: #f9f9f9;
+            aspect-ratio: 539 / 340;
+        }
+        
+        /* --- Sección de Historial --- */
+        #historySection {
+            text-align: left;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .history-io-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .history-io-buttons button {
+            font-size: 12px;
+            padding: 8px 12px;
+        }
+        #exportHistoryBtn { background-color: #17a2b8; }
+        #importHistoryBtn { background-color: #28a745; }
+        
+        #historyList {
+            list-style-type: none;
+            padding: 0;
+            margin-top: 20px;
+        }
+        #historyList li {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .history-info {
+            font-size: 14px;
+        }
+        .history-actions button {
+            width: auto;
+            padding: 8px 12px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        .edit-btn { background-color: #ffc107; }
+        .delete-btn { background-color: #dc3545; }
+        #clearHistoryBtn { background-color: #6c757d; margin-top: 20px; width: 100%; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🛠️ Herramienta de Carnetización</h1>
+        <p>Ingresa los datos para generar o modificar una licencia.</p>
+
+        <form id="carnetForm" class="form-section">
+            <!-- Campos del formulario -->
+             <div class="form-group">
+                <label for="nombre">Nombre Completo:</label>
+                <input type="text" id="nombre" placeholder="Ej: JUAN CAMILO" required>
+            </div>
+            <div class="form-group">
+                <label for="apellidos">Apellidos:</label>
+                <input type="text" id="apellidos" placeholder="Ej: PÉREZ SÁNCHEZ" required>
+            </div>
+            <div class="form-group">
+                <label for="id">ID (Cédula):</label>
+                <input type="text" id="id" placeholder="Ej: 8-888-8888" required>
+            </div>
+            <div class="form-group">
+                <label for="tipo">Tipo (Principal):</label>
+                <select id="tipo" required></select>
+            </div>
+            <div class="form-group">
+                <label for="nacionalidad">Nacionalidad:</label>
+                <select id="nacionalidad" required></select>
+            </div>
+            <div class="form-group">
+                <label for="numeroLic">Número de Licencia:</label>
+                <input type="text" id="numeroLic" placeholder="Ej: 004908030" required>
+            </div>
+            <div class="form-group">
+                <label for="nacimiento">Fecha de Nacimiento:</label>
+                <input type="text" id="nacimiento" placeholder="DD/MM/YYYY" required>
+            </div>
+            <div class="form-group">
+                <label for="expedicion">Fecha de Expedición:</label>
+                <input type="text" id="expedicion" placeholder="DD/MM/YYYY" required>
+            </div>
+            <div class="form-group">
+                <label for="expiracion">Fecha de Expiración:</label>
+                <input type="text" id="expiracion" placeholder="DD/MM/YYYY" required>
+            </div>
+             <div class="form-group full-width">
+                <label>Tipos Adicionales:</label>
+                <div id="tiposContainer" class="tipos-container"></div>
+            </div>
+            <div class="form-group full-width">
+                <label for="fotoInput" class="file-upload-label">Subir Foto de la Persona</label>
+                <input type="file" id="fotoInput" accept="image/*">
+            </div>
+        </form>
+
+        <div class="actions">
+            <div id="validationMessage"></div>
+            <div class="action-buttons-row">
+                <button id="saveBtn">Guardar y Generar</button>
+                <button id="clearFormBtn">Limpiar Campos</button>
+            </div>
+            <button id="downloadBtn">Descargar Licencia</button>
+        </div>
+
+        <canvas id="carnetCanvas"></canvas>
+        
+        <hr>
+        
+        <div id="historySection">
+            <div class="history-header">
+                <h2>Historial de Registros</h2>
+                <div class="history-io-buttons">
+                    <button id="importHistoryBtn">Cargar Historial</button>
+                    <button id="exportHistoryBtn">Descargar Historial</button>
+                    <input type="file" id="importFileInput" accept=".json" style="display: none;">
+                </div>
+            </div>
+            <input type="search" id="searchBar" placeholder="Buscar por nombre, ID o licencia...">
+            <ul id="historyList"></ul>
+            <button id="clearHistoryBtn">Borrar Todo el Historial</button>
+        </div>
+    </div>
+
+    <!-- Flatpickr JS -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script>
+        // --- Variables Globales y DOM ---
+        let history = [];
+        let editingRecordId = null;
+        let photoBase64 = null;
+
+        const form = document.getElementById('carnetForm');
+        const canvas = document.getElementById('carnetCanvas');
+        const ctx = canvas.getContext('2d');
+        const saveBtn = document.getElementById('saveBtn');
+        const clearFormBtn = document.getElementById('clearFormBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const fotoInput = document.getElementById('fotoInput');
+        const validationMessage = document.getElementById('validationMessage');
+        const tipoSelect = document.getElementById('tipo');
+        const searchBar = document.getElementById('searchBar');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        const exportHistoryBtn = document.getElementById('exportHistoryBtn');
+        const importHistoryBtn = document.getElementById('importHistoryBtn');
+        const importFileInput = document.getElementById('importFileInput');
+
+        const tiposDeLicencia = ['A', 'B', 'C', 'D', 'E1', 'E2', 'E3', 'F', 'H', 'I', 'J'];
+        const nacionalidades = ['Argentina', 'Boliviana', 'Brasileña', 'Chilena', 'Colombiana', 'Costarricense', 'Cubana', 'Dominicana', 'Ecuatoriana', 'Salvadoreña', 'Guatemalteca', 'Hondureña', 'Mexicana', 'Nicaragüense', 'Panameña', 'Paraguaya', 'Peruana', 'Puertorriqueña', 'Uruguaya', 'Venezolana'];
+
+        const baseImage = new Image();
+        baseImage.crossOrigin = "Anonymous";
+        
+        baseImage.onload = () => {
+            canvas.width = baseImage.naturalWidth;
+            canvas.height = baseImage.naturalHeight;
+            ctx.drawImage(baseImage, 0, 0);
+        };
+        baseImage.src = 'https://i.ibb.co/SwFGTY5v/Licnueva.jpg';
+
+        // --- Lógica de Historial ---
+        const loadHistory = () => {
+            const stored = localStorage.getItem('licenseHistory');
+            history = stored ? JSON.parse(stored) : [];
+        };
+
+        const saveHistory = () => {
+            localStorage.setItem('licenseHistory', JSON.stringify(history, null, 2));
+        };
+
+        const renderHistory = (searchTerm = '') => {
+            historyList.innerHTML = '';
+            const filteredHistory = history.filter(rec => {
+                const term = searchTerm.toLowerCase();
+                return rec.nombre.toLowerCase().includes(term) ||
+                       rec.id.toLowerCase().includes(term) ||
+                       rec.numeroLic.toLowerCase().includes(term);
+            });
+
+            filteredHistory.forEach(rec => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <div class="history-info">
+                        <strong>${rec.nombre} ${rec.apellidos}</strong><br>
+                        ID: ${rec.id} | Lic: ${rec.numeroLic}
+                    </div>
+                    <div class="history-actions">
+                        <button class="edit-btn" data-id="${rec.recordId}">Editar y Ver</button>
+                        <button class="delete-btn" data-id="${rec.recordId}">Borrar</button>
+                    </div>
+                `;
+                historyList.appendChild(li);
+            });
+        };
+
+        // --- Lógica de Formulario y Validación ---
+        const populateSelect = (id, options, placeholder) => {
+            const select = document.getElementById(id);
+            select.innerHTML = `<option value="" disabled selected>${placeholder}</option>`;
+            options.forEach(opt => select.innerHTML += `<option value="${opt}">${opt}</option>`);
+        };
+
+        const createCheckboxes = (id, options) => {
+            const container = document.getElementById(id);
+            options.forEach(opt => {
+                container.innerHTML += `<div class="tipo-checkbox"><input type="checkbox" id="tipo-${opt}" name="tipos" value="${opt}"><label for="tipo-${opt}">${opt}</label></div>`;
+            });
+        };
+
+        const updateAvailableTipos = () => {
+            const principalIndex = tiposDeLicencia.indexOf(tipoSelect.value);
+            document.querySelectorAll('input[name="tipos"]').forEach(cb => {
+                const cbIndex = tiposDeLicencia.indexOf(cb.value);
+                const container = cb.parentElement;
+                const isDisabled = principalIndex === -1 || cbIndex >= principalIndex;
+                cb.disabled = isDisabled;
+                if (isDisabled) cb.checked = false;
+                container.style.opacity = isDisabled ? '0.4' : '1';
+                container.style.cursor = isDisabled ? 'not-allowed' : 'pointer';
+            });
+        };
+        
+        const checkUniqueness = (id, numeroLic) => {
+            return history.find(rec => (rec.id === id || rec.numeroLic === numeroLic) && rec.recordId !== editingRecordId);
+        };
+
+        const clearForm = () => {
+            form.reset();
+            photoBase64 = null;
+            editingRecordId = null;
+            updateAvailableTipos();
+            ctx.drawImage(baseImage, 0, 0);
+            downloadBtn.style.display = 'none';
+            validationMessage.textContent = '';
+        };
+
+        // --- Lógica de Dibujo ---
+        const getFormData = () => {
+             return {
+                nombre: document.getElementById('nombre').value,
+                apellidos: document.getElementById('apellidos').value,
+                id: document.getElementById('id').value,
+                tipo: document.getElementById('tipo').value,
+                nacionalidad: document.getElementById('nacionalidad').value,
+                numeroLic: document.getElementById('numeroLic').value,
+                nacimiento: document.getElementById('nacimiento').value,
+                expedicion: document.getElementById('expedicion').value,
+                expiracion: document.getElementById('expiracion').value,
+                tipos: Array.from(document.querySelectorAll('input[name="tipos"]:checked')).map(cb => cb.value),
+                photoBase64: photoBase64
+            };
+        }
+        
+        function drawImageCover(ctx, img, x, y, w, h) {
+            const imgRatio = img.width / img.height;
+            const targetRatio = w / h;
+            let sX = 0, sY = 0, sW = img.width, sH = img.height;
+
+            if (imgRatio > targetRatio) {
+                sW = img.height * targetRatio;
+                sX = (img.width - sW) / 2;
+            } else {
+                sH = img.width / targetRatio;
+                sY = (img.height - sH) / 2;
+            }
+            ctx.drawImage(img, sX, sY, sW, sH, x, y, w, h);
+        }
+
+        const drawCarnet = (data) => {
+            const drawText = () => {
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    return dateStr;
+                };
+                
+                const id = (data.id || '').toUpperCase();
+                const nombre = (data.nombre || '').toUpperCase();
+                const apellidos = (data.apellidos || '').toUpperCase();
+                const nacionalidad = (data.nacionalidad || '').toUpperCase();
+                const nacimiento = data.nacimiento || '';
+                const expedicion = data.expedicion || '';
+                const expiracion = data.expiracion || '';
+                const tipos = data.tipos || [];
+                const tipo = (data.tipo || '').toUpperCase();
+                const numeroLic = (data.numeroLic || '').toUpperCase();
+
+                // Aplicación de las fuentes seleccionadas
+                ctx.font = '700 19px Mulish, sans-serif';
+                ctx.fillStyle = '#A00000';
+                ctx.textAlign = 'left';
+                ctx.fillText(id, 50.23, 130.35);
+
+                ctx.font = '700 22px "IBM Plex Mono", monospace';
+                ctx.fillStyle = '#000000';
+                ctx.fillText(nombre, 175.26, 140.46);
+                ctx.fillText(apellidos, 175.26, 165.46);
+                
+                ctx.font = '600 20px "IBM Plex Mono", monospace';
+                ctx.fillText(nacionalidad, 178.26, 210.24);
+                
+                ctx.font = '700 19px Mulish, sans-serif';
+                ctx.fillText(formatDate(nacimiento), 178.26, 256.24);
+                ctx.fillText(formatDate(expedicion), 338.26, 210.24);
+
+                ctx.fillStyle = '#A00000';
+                ctx.fillText(formatDate(expiracion), 338.26, 256.24);
+                
+                ctx.fillStyle = '#000000';
+                ctx.font = '20px Calibri';
+                ctx.fillText(tipos.join(','), 178.26, 305.24);
+                
+                ctx.font = '700 50px Mulish, sans-serif';
+                ctx.fillStyle = '#32326D';
+                ctx.fillText(tipo, 435, 55);
+                
+                ctx.save();
+                ctx.translate(430, 280);
+                ctx.rotate(-90 * Math.PI / 180);
+                ctx.font = '500 20px Mulish, sans-serif';
+                ctx.fillStyle = '#000000';
+                ctx.textAlign = 'center';
+                ctx.fillText(numeroLic, 55, 55);
+                ctx.restore();
+            };
+
+            ctx.drawImage(baseImage, 0, 0);
+
+            if (data.photoBase64) {
+                const personPhoto = new Image();
+                personPhoto.crossOrigin = "Anonymous";
+                personPhoto.onload = () => {
+                    drawImageCover(ctx, personPhoto, 10, 145, 160, 160);
+                    drawImageCover(ctx, personPhoto, 445, 90, 50, 50);
+                    drawText();
+                };
+                personPhoto.src = data.photoBase64;
+            } else {
+                drawText();
+            }
+            
+            downloadBtn.style.display = 'inline-block';
+        };
+
+        // --- Manejadores de Eventos ---
+        saveBtn.addEventListener('click', () => {
+            validationMessage.textContent = '';
+            if (!form.checkValidity()) {
+                validationMessage.textContent = "Por favor, completa todos los campos requeridos.";
+                return;
+            }
+            
+            const birthDateStr = document.getElementById('nacimiento').value;
+            const [day, month, year] = birthDateStr.split('/');
+            const birthDate = new Date(`${year}-${month}-${day}`);
+            const age = new Date().getFullYear() - birthDate.getFullYear();
+            if (age < 18) {
+                validationMessage.textContent = "Debes ser mayor de 18 años.";
+                return;
+            }
+
+            const id = document.getElementById('id').value;
+            const numeroLic = document.getElementById('numeroLic').value;
+            if (checkUniqueness(id, numeroLic)) {
+                validationMessage.textContent = "El ID o Número de Licencia ya existe en el historial.";
+                return;
+            }
+            
+            if (!photoBase64 && !editingRecordId) {
+                validationMessage.textContent = "Debes subir una foto para un nuevo registro.";
+                return;
+            }
+
+            const recordData = getFormData();
+            recordData.recordId = editingRecordId || Date.now();
+
+            if (editingRecordId) {
+                const index = history.findIndex(rec => rec.recordId === editingRecordId);
+                if (!recordData.photoBase64) {
+                    recordData.photoBase64 = history[index].photoBase64;
+                }
+                history[index] = recordData;
+            } else {
+                history.push(recordData);
+            }
+
+            saveHistory();
+            renderHistory();
+            drawCarnet(recordData);
+            clearForm();
+            validationMessage.textContent = "Registro guardado con éxito.";
+        });
+        
+        clearFormBtn.addEventListener('click', clearForm);
+        
+        historyList.addEventListener('click', (e) => {
+            const recordId = parseInt(e.target.dataset.id);
+            if (e.target.classList.contains('edit-btn')) {
+                const record = history.find(rec => rec.recordId === recordId);
+                if (record) {
+                    document.getElementById('nombre').value = record.nombre;
+                    document.getElementById('apellidos').value = record.apellidos;
+                    document.getElementById('id').value = record.id;
+                    document.getElementById('tipo').value = record.tipo;
+                    document.getElementById('nacionalidad').value = record.nacionalidad;
+                    document.getElementById('numeroLic').value = record.numeroLic;
+                    
+                    flatpickr("#nacimiento", {}).setDate(record.nacimiento, true, "d/m/Y");
+                    flatpickr("#expedicion", {}).setDate(record.expedicion, true, "d/m/Y");
+                    flatpickr("#expiracion", {}).setDate(record.expiracion, true, "d/m/Y");
+                    
+                    updateAvailableTipos();
+                    document.querySelectorAll('input[name="tipos"]').forEach(cb => {
+                        cb.checked = record.tipos.includes(cb.value);
+                    });
+                    
+                    editingRecordId = record.recordId;
+                    photoBase64 = record.photoBase64;
+                    drawCarnet(record);
+                    window.scrollTo(0, 0);
+                }
+            }
+            if (e.target.classList.contains('delete-btn')) {
+                history = history.filter(rec => rec.recordId !== recordId);
+                saveHistory();
+                renderHistory();
+            }
+        });
+        
+        fotoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    photoBase64 = event.target.result;
+                    drawCarnet(getFormData());
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `licencia_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+        
+        searchBar.addEventListener('input', (e) => renderHistory(e.target.value));
+        clearHistoryBtn.addEventListener('click', () => {
+            history = [];
+            editingRecordId = null;
+            saveHistory();
+            renderHistory();
+            clearForm();
+            validationMessage.textContent = "Historial borrado.";
+        });
+
+        exportHistoryBtn.addEventListener('click', () => {
+            if (history.length === 0) {
+                alert('No hay historial para descargar.');
+                return;
+            }
+            const dataStr = JSON.stringify(history, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.download = 'historial_licencias.json';
+            link.href = url;
+            link.click();
+            URL.revokeObjectURL(url);
+        });
+
+        importHistoryBtn.addEventListener('click', () => {
+            importFileInput.click();
+        });
+
+        importFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const importedHistory = JSON.parse(event.target.result);
+                    if (Array.isArray(importedHistory)) {
+                        history = importedHistory;
+                        saveHistory();
+                        renderHistory();
+                        validationMessage.textContent = "Historial cargado con éxito.";
+                    } else {
+                        throw new Error('El archivo no tiene el formato correcto.');
+                    }
+                } catch (error) {
+                    alert('Error al cargar el archivo. Asegúrate de que sea un JSON válido.');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // --- Inicialización ---
+        window.onload = () => {
+            const flatpickrConfig = {
+                dateFormat: "d/m/Y",
+            };
+            flatpickr("#nacimiento", flatpickrConfig);
+            flatpickr("#expedicion", flatpickrConfig);
+            flatpickr("#expiracion", flatpickrConfig);
+
+            populateSelect('tipo', tiposDeLicencia, 'Selecciona un tipo');
+            populateSelect('nacionalidad', nacionalidades, 'Selecciona una nacionalidad');
+            createCheckboxes('tiposContainer', tiposDeLicencia);
+            tipoSelect.addEventListener('change', updateAvailableTipos);
+            updateAvailableTipos();
+            loadHistory();
+            renderHistory();
+        };
+    </script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').then(registration => {
+        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+      }, err => {
+        console.log('ServiceWorker registration failed: ', err);
+      });
+    });
+  }
+</script>
+</body>
+</html>
